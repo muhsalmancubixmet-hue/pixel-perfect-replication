@@ -122,21 +122,44 @@ function SubscriptionsPage() {
       .then((res: any) => {
         if (!active) return;
         const list = res?.results || (Array.isArray(res) ? res : []);
-        const mapped = list.map((p: any) => ({
-          id: p.id,
-          name: p.name,
-          audience:
-            p.account_type === "INFLUENCER" || p.audience === "Influencer"
-              ? "Influencer"
-              : "Business",
-          price: (p.price_cents || 0) / 100,
-          currency: p.currency || "INR",
-          interval: "monthly",
-          status: (p.status || "active").toLowerCase() as Plan["status"],
-          features: Array.isArray(p.features) ? p.features : ["Standard platform access"],
-          activeUsers: p.active_subscriptions_count || p.activeUsers || 0,
-          monthlyRevenue: ((p.price_cents || 0) * (p.active_subscriptions_count || 0)) / 100,
-        }));
+        const mapped = list.map((p: any) => {
+          const audienceStr = String(p.audience || p.account_type || "").toUpperCase();
+          const isInfluencer =
+            audienceStr === "INFLUENCER" ||
+            p.name?.toLowerCase().includes("creator") ||
+            p.name?.toLowerCase().includes("influencer");
+
+          let features = Array.isArray(p.features_list)
+            ? [...p.features_list]
+            : Array.isArray(p.features)
+              ? [...p.features]
+              : ["Standard platform access"];
+
+          // Highlight Gemini AI superpowers for Pro Creator tier
+          if (
+            p.name === "Pro Creator" &&
+            !features.some((f: string) => f.toLowerCase().includes("ai") || f.toLowerCase().includes("gemini"))
+          ) {
+            features = [
+              "✨ Google Gemini AI Brand Pitch Studio",
+              "💬 AI Smart Chat Reply Composer",
+              ...features,
+            ];
+          }
+
+          return {
+            id: p.id,
+            name: p.name,
+            audience: isInfluencer ? "Influencer" : "Business",
+            price: (p.price_cents || 0) / 100,
+            currency: p.currency || "INR",
+            interval: "monthly",
+            status: (p.status || "active").toLowerCase() as Plan["status"],
+            features,
+            activeUsers: p.active_subscriptions_count || p.activeUsers || 0,
+            monthlyRevenue: ((p.price_cents || 0) * (p.active_subscriptions_count || 0)) / 100,
+          };
+        });
         setPlans(mapped);
       })
       .catch((err) => {
