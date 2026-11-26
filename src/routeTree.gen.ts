@@ -20,6 +20,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MediaRouteImport } from './routes/media'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PaymentsRouteImport } from './routes/payments'
+import { Route as PostsRouteImport } from './routes/posts'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as RolesRouteImport } from './routes/roles'
 import { Route as ServicesRouteImport } from './routes/services'
@@ -94,6 +95,11 @@ const NotificationsRoute = NotificationsRouteImport.update({
 const PaymentsRoute = PaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PostsRoute = PostsRouteImport.update({
+  id: '/posts',
+  path: '/posts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsRoute = ReportsRouteImport.update({
@@ -209,6 +215,7 @@ export interface FileRoutesByFullPath {
   '/media': typeof MediaRoute
   '/notifications': typeof NotificationsRoute
   '/payments': typeof PaymentsRoute
+  '/posts': typeof PostsRoute
   '/reports': typeof ReportsRoute
   '/roles': typeof RolesRoute
   '/services': typeof ServicesRoute
@@ -242,6 +249,7 @@ export interface FileRoutesByTo {
   '/media': typeof MediaRoute
   '/notifications': typeof NotificationsRoute
   '/payments': typeof PaymentsRoute
+  '/posts': typeof PostsRoute
   '/reports': typeof ReportsRoute
   '/roles': typeof RolesRoute
   '/services': typeof ServicesRoute
@@ -276,6 +284,7 @@ export interface FileRoutesById {
   '/media': typeof MediaRoute
   '/notifications': typeof NotificationsRoute
   '/payments': typeof PaymentsRoute
+  '/posts': typeof PostsRoute
   '/reports': typeof ReportsRoute
   '/roles': typeof RolesRoute
   '/services': typeof ServicesRoute
@@ -311,6 +320,7 @@ export interface FileRouteTypes {
     | '/media'
     | '/notifications'
     | '/payments'
+    | '/posts'
     | '/reports'
     | '/roles'
     | '/services'
@@ -344,6 +354,7 @@ export interface FileRouteTypes {
     | '/media'
     | '/notifications'
     | '/payments'
+    | '/posts'
     | '/reports'
     | '/roles'
     | '/services'
@@ -377,6 +388,7 @@ export interface FileRouteTypes {
     | '/media'
     | '/notifications'
     | '/payments'
+    | '/posts'
     | '/reports'
     | '/roles'
     | '/services'
@@ -411,6 +423,7 @@ export interface RootRouteChildren {
   MediaRoute: typeof MediaRoute
   NotificationsRoute: typeof NotificationsRoute
   PaymentsRoute: typeof PaymentsRoute
+  PostsRoute: typeof PostsRoute
   ReportsRoute: typeof ReportsRoute
   RolesRoute: typeof RolesRoute
   ServicesRoute: typeof ServicesRoute
@@ -510,6 +523,13 @@ declare module '@tanstack/react-router' {
       path: '/payments'
       fullPath: '/payments'
       preLoaderRoute: typeof PaymentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/posts': {
+      id: '/posts'
+      path: '/posts'
+      fullPath: '/posts'
+      preLoaderRoute: typeof PostsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reports': {
@@ -667,6 +687,7 @@ const rootRouteChildren: RootRouteChildren = {
   MediaRoute: MediaRoute,
   NotificationsRoute: NotificationsRoute,
   PaymentsRoute: PaymentsRoute,
+  PostsRoute: PostsRoute,
   ReportsRoute: ReportsRoute,
   RolesRoute: RolesRoute,
   ServicesRoute: ServicesRoute,

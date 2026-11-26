@@ -289,6 +289,20 @@ export const adminApi = {
     return res.data;
   },
 
+  // Social Feed & Collab Post Moderation
+  async getSocialPosts(params?: Record<string, string | number | undefined>) {
+    const res = await apiClient.get("/admin/posts/", { params });
+    return res.data;
+  },
+
+  async moderateSocialPost(
+    id: string,
+    data: { moderation_status?: string; is_featured?: boolean; note?: string },
+  ) {
+    const res = await apiClient.patch(`/admin/posts/${id}/`, data);
+    return res.data;
+  },
+
   async getPayments(params?: Record<string, string | number | undefined>) {
     const res = await apiClient.get("/admin/billing/payments/", { params });
     return res.data;
