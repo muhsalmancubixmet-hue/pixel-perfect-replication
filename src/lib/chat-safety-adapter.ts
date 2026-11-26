@@ -1,10 +1,11 @@
 /**
- * Plug-and-Play Chat Safety & Leakage Admin Adapter
- * -------------------------------------------------
- * Current Mode: "mock" (in-memory session alerts for frontend verification).
- * Backend Wiring Mode: Switch `ADAPTER_MODE = "api"` and call
- * `/api/v1/admin/safety-alerts/` once Django endpoint is added.
+ * Chat Safety & Leakage Admin Adapter (Wired to Django Backend API)
+ * -----------------------------------------------------------------
+ * Calls `/api/v1/admin/safety-alerts/` and `/api/v1/admin/safety-alerts/<id>/`
+ * with clean in-memory fallback if offline.
  */
+
+import { adminApi } from "@/lib/admin-api";
 
 export type SafetyViolationType =
   | "PHONE_NUMBER"
@@ -28,59 +29,54 @@ export interface AdminSafetyAlert {
   status: SafetyAlertStatus;
 }
 
-const ADAPTER_MODE: "mock" | "api" = "mock";
+const ADAPTER_MODE: "mock" | "api" = "api";
 
-let IN_MEMORY_ALERTS: AdminSafetyAlert[] = [
-  {
-    id: "safe-101",
-    portal: "BUSINESS_SUITE",
-    senderName: "Urban Bites Kochi",
-    senderRole: "Business",
-    counterpartyName: "Ananya Nair (@ananya)",
-    campaignTitle: "Onam Special Menu Reel",
-    violations: ["PHONE_NUMBER", "EXTERNAL_MESSENGER"],
-    maskedSnippet: "Hey, whatsapp me directly on 9847****** so we can finalize offline...",
-    timestamp: "12 mins ago",
-    status: "FLAGGED",
-  },
-  {
-    id: "safe-102",
-    portal: "CREATOR_HUB",
-    senderName: "Rohan Vlogs (@rohanv)",
-    senderRole: "Creator",
-    counterpartyName: "Kalyan Silks",
-    campaignTitle: "Festive Lookbook Collab",
-    violations: ["UPI_PAYMENT"],
-    maskedSnippet: "Send advance token directly to my gpay rohan****@okicici without escrow",
-    timestamp: "1 hour ago",
-    status: "FLAGGED",
-  },
-  {
-    id: "safe-103",
-    portal: "BUSINESS_SUITE",
-    senderName: "GlowCare Cosmetics",
-    senderRole: "Business",
-    counterpartyName: "Diya Menon (@diya_m)",
-    campaignTitle: "Serum Launch UGC",
-    violations: ["EMAIL_ADDRESS"],
-    maskedSnippet: "Share raw clips to manager[at]glowcare[dot]in before Friday",
-    timestamp: "3 hours ago",
-    status: "WARNED",
-  },
-];
+let IN_MEMORY_ALERTS: AdminSafetyAlert[] = [];
+
+function mapBackendAlert(row: any): AdminSafetyAlert {
+  return {
+    id: String(row.id),
+    portal: row.portal || "CREATOR_HUB",
+    senderName: row.sender_name || "Platform User",
+    senderRole: row.sender_role === "Business" ? "Business" : "Creator",
+    counterpartyName: row.counterparty_name || "Counterparty",
+    campaignTitle: row.campaign_title || "Collaboration Thread",
+    violations: Array.isArray(row.violations) ? row.violations : [],
+    maskedSnippet: row.masked_snippet || "",
+    timestamp: row.created_at
+      ? new Date(row.created_at).toLocaleString([], {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "Recently",
+    status: (row.status || "FLAGGED") as SafetyAlertStatus,
+  };
+}
 
 export const chatSafetyAdapter = {
   async listAlerts(): Promise<AdminSafetyAlert[]> {
     if (ADAPTER_MODE === "api") {
-      // const res = await apiClient.get("/admin/safety-alerts/");
-      // return res.data.results;
+      try {
+        const res = await adminApi.getSafetyAlerts();
+        const rows = Array.isArray(res) ? res : (res?.results ?? []);
+        IN_MEMORY_ALERTS = rows.map(mapBackendAlert);
+        return [...IN_MEMORY_ALERTS];
+      } catch (err) {
+        console.warn("Could not load backend safety alerts:", err);
+      }
     }
     return [...IN_MEMORY_ALERTS];
   },
 
   async updateAlertStatus(id: string, status: SafetyAlertStatus): Promise<AdminSafetyAlert[]> {
     if (ADAPTER_MODE === "api") {
-      // await apiClient.patch(`/admin/safety-alerts/${id}/`, { status });
+      try {
+        await adminApi.moderateSafetyAlert(id, { status });
+      } catch (err) {
+        console.warn("Failed to persist safety alert status update:", err);
+      }
     }
     IN_MEMORY_ALERTS = IN_MEMORY_ALERTS.map((a) => (a.id === id ? { ...a, status } : a));
     return [...IN_MEMORY_ALERTS];

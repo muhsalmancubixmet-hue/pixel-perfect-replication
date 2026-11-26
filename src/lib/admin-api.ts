@@ -273,6 +273,22 @@ export const adminApi = {
     return res.data;
   },
 
+  async updateBillingPlan(id: string, data: Record<string, any>) {
+    const res = await apiClient.patch(`/admin/billing/plans/${id}/`, data);
+    return res.data;
+  },
+
+  // Chat Safety & Leakage Moderation
+  async getSafetyAlerts(params?: Record<string, string | number | undefined>) {
+    const res = await apiClient.get("/admin/safety-alerts/", { params });
+    return res.data;
+  },
+
+  async moderateSafetyAlert(id: string, data: { status: string; resolution_note?: string }) {
+    const res = await apiClient.patch(`/admin/safety-alerts/${id}/`, data);
+    return res.data;
+  },
+
   async getPayments(params?: Record<string, string | number | undefined>) {
     const res = await apiClient.get("/admin/billing/payments/", { params });
     return res.data;

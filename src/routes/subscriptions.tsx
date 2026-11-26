@@ -186,7 +186,7 @@ function SubscriptionsPage() {
             price: (p.price_cents || 0) / 100,
             currency: p.currency || "INR",
             interval: "monthly",
-            status: (p.status || "active").toLowerCase() as Plan["status"],
+            status: (p.is_active === false ? "inactive" : (p.status || "active").toLowerCase()) as Plan["status"],
             features,
             activeUsers: p.active_subscriptions_count || p.activeUsers || 0,
             monthlyRevenue: ((p.price_cents || 0) * (p.active_subscriptions_count || 0)) / 100,
@@ -202,12 +202,18 @@ function SubscriptionsPage() {
     };
   }, []);
 
-  const toggle = (id: string) =>
-    setPlans((s) =>
-      s.map((p) =>
-        p.id === id ? { ...p, status: p.status === "active" ? "inactive" : "active" } : p,
-      ),
-    );
+  const toggle = async (id: string) => {
+    const target = plans.find((p) => p.id === id);
+    if (!target) return;
+    const nextStatus: Plan["status"] = target.status === "active" ? "inactive" : "active";
+    setPlans((s) => s.map((p) => (p.id === id ? { ...p, status: nextStatus } : p)));
+    try {
+      await adminApi.updateBillingPlan(id, { is_active: nextStatus === "active" });
+      saved("Plan status updated", `${target.name} is now ${nextStatus}`);
+    } catch {
+      // Retain optimistic preview when offline
+    }
+  };
 
   const mrr = plans.reduce((a, p) => a + p.monthlyRevenue, 0);
   const paidUsers = plans.filter((p) => p.price > 0).reduce((a, p) => a + p.activeUsers, 0);
@@ -311,26 +317,36 @@ function SubscriptionsPage() {
           </div>
           <DialogFooter>
             <Button
-              onClick={() => {
+              onClick={async () => {
                 if (!editing) return;
                 const parsedFeatures = editFeatures
                   .split("\n")
                   .map((s) => s.trim())
                   .filter(Boolean);
                 const updatedPrice = Math.max(0, Number(editPrice) || 0);
+                const updatedName = editName.trim() || editing.name;
+                try {
+                  await adminApi.updateBillingPlan(editing.id, {
+                    name: updatedName,
+                    price_cents: Math.round(updatedPrice * 100),
+                    features_list: parsedFeatures.length > 0 ? parsedFeatures : editing.features,
+                  });
+                } catch {
+                  // Fallback to local state if offline
+                }
                 setPlans((prev) =>
                   prev.map((p) =>
                     p.id === editing.id
                       ? {
                           ...p,
-                          name: editName.trim() || p.name,
+                          name: updatedName,
                           price: updatedPrice,
                           features: parsedFeatures.length > 0 ? parsedFeatures : p.features,
                         }
                       : p,
                   ),
                 );
-                saved("Plan updated", `${editing.audience} · ${editName.trim() || editing.name}`);
+                saved("Plan updated", `${editing.audience} · ${updatedName}`);
                 setEditing(null);
               }}
             >
@@ -397,17 +413,35 @@ function SubscriptionsPage() {
           </div>
           <DialogFooter>
             <Button
-              onClick={() => {
+              onClick={async () => {
                 if (!newName.trim()) return;
-                const created = planAdminAdapter.createLocalPlan({
+                const featuresArr = newFeatures
+                  .split("\n")
+                  .map((s) => s.trim())
+                  .filter(Boolean);
+                const priceNum = Math.max(0, Number(newPrice) || 0);
+                let created = planAdminAdapter.createLocalPlan({
                   name: newName,
                   audience: newAudience,
-                  price: Number(newPrice) || 0,
-                  features: newFeatures
-                    .split("\n")
-                    .map((s) => s.trim())
-                    .filter(Boolean),
+                  price: priceNum,
+                  features: featuresArr,
                 });
+                try {
+                  const res = await adminApi.createBillingPlan({
+                    name: newName.trim(),
+                    audience: newAudience.toUpperCase(),
+                    price_cents: Math.round(priceNum * 100),
+                    currency: "INR",
+                    interval: "MONTHLY",
+                    features_list: featuresArr,
+                    is_active: true,
+                  });
+                  if (res?.id) {
+                    created = { ...created, id: String(res.id) };
+                  }
+                } catch {
+                  // Offline fallback uses local plan adapter
+                }
                 setPlans((prev) => [...prev, created]);
                 saved("Plan created", `${created.audience} · ${created.name}`);
                 setNewName("");
