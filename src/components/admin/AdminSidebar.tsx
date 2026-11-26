@@ -15,6 +15,7 @@ import {
   Megaphone,
   Settings,
   Share2,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Tags,
@@ -87,6 +88,7 @@ const GROUPS: { label: string; items: { title: string; url: string; icon: typeof
     label: "Operations",
     items: [
       { title: "Support", url: "/support", icon: LifeBuoy },
+      { title: "Chat Safety", url: "/chat-safety", icon: ShieldAlert },
       { title: "Notifications", url: "/notifications", icon: Bell },
       { title: "Audit Logs", url: "/audit-logs", icon: FileClock },
       { title: "Roles", url: "/roles", icon: ShieldCheck },

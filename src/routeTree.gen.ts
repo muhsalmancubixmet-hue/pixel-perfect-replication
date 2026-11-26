@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuditLogsRouteImport } from './routes/audit-logs'
 import { Route as CategoriesRouteImport } from './routes/categories'
+import { Route as ChatSafetyRouteImport } from './routes/chat-safety'
 import { Route as DiscoveryRouteImport } from './routes/discovery'
 import { Route as DomainsRouteImport } from './routes/domains'
 import { Route as LocationsRouteImport } from './routes/locations'
@@ -53,6 +54,11 @@ const AuditLogsRoute = AuditLogsRouteImport.update({
 const CategoriesRoute = CategoriesRouteImport.update({
   id: '/categories',
   path: '/categories',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatSafetyRoute = ChatSafetyRouteImport.update({
+  id: '/chat-safety',
+  path: '/chat-safety',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiscoveryRoute = DiscoveryRouteImport.update({
@@ -195,6 +201,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/audit-logs': typeof AuditLogsRoute
   '/categories': typeof CategoriesRoute
+  '/chat-safety': typeof ChatSafetyRoute
   '/discovery': typeof DiscoveryRoute
   '/domains': typeof DomainsRoute
   '/locations': typeof LocationsRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/audit-logs': typeof AuditLogsRoute
   '/categories': typeof CategoriesRoute
+  '/chat-safety': typeof ChatSafetyRoute
   '/discovery': typeof DiscoveryRoute
   '/domains': typeof DomainsRoute
   '/locations': typeof LocationsRoute
@@ -260,6 +268,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/audit-logs': typeof AuditLogsRoute
   '/categories': typeof CategoriesRoute
+  '/chat-safety': typeof ChatSafetyRoute
   '/discovery': typeof DiscoveryRoute
   '/domains': typeof DomainsRoute
   '/locations': typeof LocationsRoute
@@ -294,6 +303,7 @@ export interface FileRouteTypes {
     | '/'
     | '/audit-logs'
     | '/categories'
+    | '/chat-safety'
     | '/discovery'
     | '/domains'
     | '/locations'
@@ -326,6 +336,7 @@ export interface FileRouteTypes {
     | '/'
     | '/audit-logs'
     | '/categories'
+    | '/chat-safety'
     | '/discovery'
     | '/domains'
     | '/locations'
@@ -358,6 +369,7 @@ export interface FileRouteTypes {
     | '/'
     | '/audit-logs'
     | '/categories'
+    | '/chat-safety'
     | '/discovery'
     | '/domains'
     | '/locations'
@@ -391,6 +403,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuditLogsRoute: typeof AuditLogsRoute
   CategoriesRoute: typeof CategoriesRoute
+  ChatSafetyRoute: typeof ChatSafetyRoute
   DiscoveryRoute: typeof DiscoveryRoute
   DomainsRoute: typeof DomainsRoute
   LocationsRoute: typeof LocationsRoute
@@ -441,6 +454,13 @@ declare module '@tanstack/react-router' {
       path: '/categories'
       fullPath: '/categories'
       preLoaderRoute: typeof CategoriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat-safety': {
+      id: '/chat-safety'
+      path: '/chat-safety'
+      fullPath: '/chat-safety'
+      preLoaderRoute: typeof ChatSafetyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/discovery': {
@@ -639,6 +659,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuditLogsRoute: AuditLogsRoute,
   CategoriesRoute: CategoriesRoute,
+  ChatSafetyRoute: ChatSafetyRoute,
   DiscoveryRoute: DiscoveryRoute,
   DomainsRoute: DomainsRoute,
   LocationsRoute: LocationsRoute,

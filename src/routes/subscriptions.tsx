@@ -10,7 +10,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +31,7 @@ import { money } from "@/data/mock";
 import type { Plan } from "@/data/types";
 import { CreditCard, Users, Wallet } from "lucide-react";
 import { adminApi } from "@/lib/admin-api";
+import { planAdminAdapter } from "@/lib/plan-admin-adapter";
 
 export const Route = createFileRoute("/subscriptions")({
   head: () => ({
@@ -114,6 +123,29 @@ function PlanGrid({
 function SubscriptionsPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [editing, setEditing] = useState<Plan | null>(null);
+  const [creatingOpen, setCreatingOpen] = useState(false);
+
+  // Controlled Edit modal fields
+  const [editName, setEditName] = useState("");
+  const [editPrice, setEditPrice] = useState("0");
+  const [editFeatures, setEditFeatures] = useState("");
+  const [editCustomDomain, setEditCustomDomain] = useState(false);
+
+  // Controlled Add modal fields
+  const [newName, setNewName] = useState("");
+  const [newAudience, setNewAudience] = useState<"Influencer" | "Business">("Influencer");
+  const [newPrice, setNewPrice] = useState("1999");
+  const [newFeatures, setNewFeatures] = useState(
+    "✨ Google Gemini AI Brand Pitch Studio\n🛡️ Verified Creator Badge\n🌐 Custom domain included",
+  );
+
+  const openEditor = (p: Plan) => {
+    setEditing(p);
+    setEditName(p.name);
+    setEditPrice(String(p.price));
+    setEditFeatures((p.features || []).join("\n"));
+    setEditCustomDomain(p.price > 0);
+  };
 
   useEffect(() => {
     let active = true;
@@ -186,7 +218,7 @@ function SubscriptionsPage() {
         title="Subscriptions"
         description="Plans, limits and revenue for creators and businesses."
         actions={
-          <Button size="sm" onClick={() => saved("Add plan", "opens plan builder")}>
+          <Button size="sm" onClick={() => setCreatingOpen(true)}>
             <Plus className="size-4" /> Add plan
           </Button>
         }
@@ -222,56 +254,168 @@ function SubscriptionsPage() {
           <PlanGrid
             items={plans.filter((p) => p.audience === "Influencer")}
             onToggle={toggle}
-            onEdit={setEditing}
+            onEdit={openEditor}
           />
         </TabsContent>
         <TabsContent value="Business" className="mt-3">
           <PlanGrid
             items={plans.filter((p) => p.audience === "Business")}
             onToggle={toggle}
-            onEdit={setEditing}
+            onEdit={openEditor}
           />
         </TabsContent>
       </Tabs>
 
+      {/* Edit Existing Plan Dialog */}
       <Dialog open={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
               Edit {editing?.audience} · {editing?.name}
             </DialogTitle>
-            <DialogDescription>Change pricing and feature limits for this plan.</DialogDescription>
+            <DialogDescription>
+              Change pricing and included features for this plan (in-memory frontend preview).
+            </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3">
             <div className="grid gap-1.5">
-              <Label htmlFor="price">Monthly price (base currency)</Label>
-              <Input id="price" type="number" defaultValue={editing?.price} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor="limit-campaigns">Campaign / portfolio limit</Label>
+              <Label htmlFor="edit-name">Plan Name</Label>
               <Input
-                id="limit-campaigns"
-                type="number"
-                defaultValue={editing?.audience === "Business" ? 10 : 50}
+                id="edit-name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="limit-socials">Connected social accounts</Label>
-              <Input id="limit-socials" type="number" defaultValue={5} />
+              <Label htmlFor="price">Monthly price (INR)</Label>
+              <Input
+                id="price"
+                type="number"
+                value={editPrice}
+                onChange={(e) => setEditPrice(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="edit-features">Features (one per line)</Label>
+              <Textarea
+                id="edit-features"
+                rows={4}
+                value={editFeatures}
+                onChange={(e) => setEditFeatures(e.target.value)}
+              />
             </div>
             <div className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
               <span className="text-sm">Custom domain included</span>
-              <Switch defaultChecked={editing?.price !== 0} />
+              <Switch checked={editCustomDomain} onCheckedChange={setEditCustomDomain} />
             </div>
           </div>
           <DialogFooter>
             <Button
               onClick={() => {
-                saved("Plan updated", `${editing?.audience} ${editing?.name}`);
+                if (!editing) return;
+                const parsedFeatures = editFeatures
+                  .split("\n")
+                  .map((s) => s.trim())
+                  .filter(Boolean);
+                const updatedPrice = Math.max(0, Number(editPrice) || 0);
+                setPlans((prev) =>
+                  prev.map((p) =>
+                    p.id === editing.id
+                      ? {
+                          ...p,
+                          name: editName.trim() || p.name,
+                          price: updatedPrice,
+                          features: parsedFeatures.length > 0 ? parsedFeatures : p.features,
+                        }
+                      : p,
+                  ),
+                );
+                saved("Plan updated", `${editing.audience} · ${editName.trim() || editing.name}`);
                 setEditing(null);
               }}
             >
               Save plan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Create New Plan Dialog */}
+      <Dialog open={creatingOpen} onOpenChange={setCreatingOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create Subscription Plan</DialogTitle>
+            <DialogDescription>
+              Build a new Influencer or Business tier (plug-and-play frontend state).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>Audience</Label>
+                <Select
+                  value={newAudience}
+                  onValueChange={(v) => setNewAudience(v as "Influencer" | "Business")}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Influencer">Influencer</SelectItem>
+                    <SelectItem value="Business">Business</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="new-price">Monthly price (INR)</Label>
+                <Input
+                  id="new-price"
+                  type="number"
+                  value={newPrice}
+                  onChange={(e) => setNewPrice(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="new-name">Plan Name</Label>
+              <Input
+                id="new-name"
+                placeholder="e.g. Elite Creator, Growth Brand"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="new-features">Included Features (one per line)</Label>
+              <Textarea
+                id="new-features"
+                rows={4}
+                value={newFeatures}
+                onChange={(e) => setNewFeatures(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              onClick={() => {
+                if (!newName.trim()) return;
+                const created = planAdminAdapter.createLocalPlan({
+                  name: newName,
+                  audience: newAudience,
+                  price: Number(newPrice) || 0,
+                  features: newFeatures
+                    .split("\n")
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+                });
+                setPlans((prev) => [...prev, created]);
+                saved("Plan created", `${created.audience} · ${created.name}`);
+                setNewName("");
+                setCreatingOpen(false);
+              }}
+              disabled={!newName.trim()}
+            >
+              Create plan
             </Button>
           </DialogFooter>
         </DialogContent>
