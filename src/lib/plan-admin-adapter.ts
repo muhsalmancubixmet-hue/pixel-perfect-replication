@@ -22,8 +22,6 @@ export const planAdminAdapter = {
       name: input.name.trim(),
       audience: input.audience,
       price: Number(input.price) || 0,
-      currency: "INR",
-      interval: "monthly",
       status: input.status || "active",
       features: input.features.length > 0 ? input.features : ["Standard platform access"],
       activeUsers: 0,
